@@ -143,7 +143,7 @@ export const Header = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-brand-border shadow-sm">
+    <header className="sticky top-0 z-50 bg-white border-b border-brand-border">
       <div className="container px-4 sm:px-6">
         <div className="flex items-center justify-between gap-6 py-3 min-h-[4.5rem]">
           <BrandLogo />

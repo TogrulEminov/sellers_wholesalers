@@ -1,6 +1,6 @@
 import { Empty, Pagination, Spin } from "antd";
 import { useSearchParams } from "react-router";
-import { ALL_GROUPS, formatGroupLabel, SEARCH_PARAMS } from "../../data/searchParams";
+import { SEARCH_PARAMS } from "../../data/searchParams";
 import { useProducts } from "../../hooks/useProducts";
 import ProductCard from "./ProductCard.tsx";
 
@@ -8,10 +8,12 @@ const PAGE_SIZE = 9;
 
 export function ProductGrid() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const group = searchParams.get(SEARCH_PARAMS.group) ?? ALL_GROUPS;
+  const groups = searchParams.getAll(SEARCH_PARAMS.group);
+  const brands = searchParams.getAll(SEARCH_PARAMS.brand);
+  const features = searchParams.getAll(SEARCH_PARAMS.feature);
   const page = Math.max(1, Number(searchParams.get(SEARCH_PARAMS.page) ?? "1"));
 
-  const products = useProducts(group);
+  const products = useProducts(groups, brands, features);
 
   if (products === undefined) {
     return (
@@ -40,9 +42,9 @@ export function ProductGrid() {
       <div className="flex items-center justify-center h-96">
         <Empty
           description={
-            group === ALL_GROUPS
+            groups.length === 0 && brands.length === 0 && features.length === 0
               ? "Məhsul tapılmadı"
-              : `${formatGroupLabel(group)} qrupunda məhsul yoxdur`
+              : "Seçilmiş filtrlərə uyğun məhsul yoxdur"
           }
           className="[&_.ant-empty-description]:text-gray-400"
         />

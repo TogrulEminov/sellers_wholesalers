@@ -1,89 +1,158 @@
-import { Spin } from "antd";
+import { useEffect, useState } from "react";
+import { Button, Select } from "antd";
 import { useSearchParams } from "react-router";
-import { ALL_GROUPS, normalizeGroupName, SEARCH_PARAMS } from "../../data/searchParams";
-import { useProductCountsByGroup, useProductGroups } from "../../hooks/useProductGroups";
-
-interface BadgeProps {
-  label: string;
-  count: number | string;
-  active: boolean;
-  onClick: () => void;
-}
-
-function GroupBadge({ label, count, active, onClick }: BadgeProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium border whitespace-nowrap transition-colors cursor-pointer
-        ${
-          active
-            ? "bg-brand-gold text-brand-dark border-brand-gold"
-            : "bg-white text-brand-dark border-gray-200 hover:border-brand-gold hover:text-brand-gold"
-        }`}
-    >
-      {label}
-      <span
-        className={`text-xs tabular-nums ${active ? "text-brand-dark/70" : "text-gray-400"}`}
-      >
-        {count}
-      </span>
-    </button>
-  );
-}
+import { SEARCH_PARAMS } from "../../data/searchParams";
+import { useGroupsForBrands, useProductCountsByGroup } from "../../hooks/useProductGroups";
+import { useProductBrands, useProductCountsByBrand } from "../../hooks/useProductBrands";
+import { useProductFeatures } from "../../hooks/useProductFeatures";
 
 export default function CategoryFilter() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const groups = useProductGroups();
-  const counts = useProductCountsByGroup();
 
-  const selected = searchParams.get(SEARCH_PARAMS.group) ?? ALL_GROUPS;
+  const committedGroups = searchParams.getAll(SEARCH_PARAMS.group);
+  const committedBrands = searchParams.getAll(SEARCH_PARAMS.brand);
+  const committedFeatures = searchParams.getAll(SEARCH_PARAMS.feature);
 
-  const setGroup = (group: string) => {
+  const [pendingBrands, setPendingBrands] = useState(committedBrands);
+  const [pendingGroups, setPendingGroups] = useState(committedGroups);
+  const [pendingFeatures, setPendingFeatures] = useState(committedFeatures);
+
+  useEffect(() => {
+    setPendingBrands(committedBrands);
+    setPendingGroups(committedGroups);
+    setPendingFeatures(committedFeatures);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [committedBrands.join("|"), committedGroups.join("|"), committedFeatures.join("|")]);
+
+  const brands = useProductBrands();
+  const brandCounts = useProductCountsByBrand();
+  const groups = useGroupsForBrands(pendingBrands);
+  const groupCounts = useProductCountsByGroup();
+  const features = useProductFeatures(pendingGroups);
+
+  useEffect(() => {
+    if (features === undefined) return;
+    const validNames = new Set(features.map((feature) => feature.name));
+    setPendingFeatures((current) => current.filter((feature) => validNames.has(feature)));
+  }, [features]);
+
+  const brandOptions = (brands ?? []).map((brand) => ({
+    value: brand.name,
+    label: `${brand.label} (${brandCounts?.[brand.name] ?? 0})`,
+  }));
+
+  const groupOptions = (groups ?? []).map((group) => ({
+    value: group.name,
+    label: `${group.label} (${groupCounts?.[group.name] ?? 0})`,
+  }));
+
+  const featureOptions = (features ?? []).map((feature) => ({
+    value: feature.name,
+    label: feature.label,
+  }));
+
+  const showFeatures = pendingGroups.length > 0 && featureOptions.length > 0;
+
+  const isDirty =
+    pendingBrands.join("|") !== committedBrands.join("|") ||
+    pendingGroups.join("|") !== committedGroups.join("|") ||
+    pendingFeatures.join("|") !== committedFeatures.join("|");
+
+  const hasAnySelection =
+    pendingBrands.length > 0 || pendingGroups.length > 0 || pendingFeatures.length > 0;
+
+  const applyFilters = () => {
     const next = new URLSearchParams(searchParams);
-    if (group === ALL_GROUPS) {
-      next.delete(SEARCH_PARAMS.group);
-    } else {
-      next.set(SEARCH_PARAMS.group, group);
-    }
+    next.delete(SEARCH_PARAMS.brand);
+    next.delete(SEARCH_PARAMS.group);
+    next.delete(SEARCH_PARAMS.feature);
+    pendingBrands.forEach((value) => next.append(SEARCH_PARAMS.brand, value));
+    pendingGroups.forEach((value) => next.append(SEARCH_PARAMS.group, value));
+    pendingFeatures.forEach((value) => next.append(SEARCH_PARAMS.feature, value));
     next.delete(SEARCH_PARAMS.page);
     setSearchParams(next, { replace: true });
   };
 
-  if (groups === undefined) {
-    return (
-      <div className="flex justify-center py-4 mb-6">
-        <Spin size="small" />
-      </div>
-    );
-  }
+  const clearFilters = () => {
+    setPendingBrands([]);
+    setPendingGroups([]);
+    setPendingFeatures([]);
+    const next = new URLSearchParams(searchParams);
+    next.delete(SEARCH_PARAMS.brand);
+    next.delete(SEARCH_PARAMS.group);
+    next.delete(SEARCH_PARAMS.feature);
+    next.delete(SEARCH_PARAMS.page);
+    setSearchParams(next, { replace: true });
+  };
 
   return (
     <div className="mb-6">
-      <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
-        Qruplar
-      </p>
-      <div className="relative -mx-4 sm:mx-0">
-        <div className="overflow-x-auto category-filter-scroll px-4 sm:px-0">
-          <div className="flex gap-2 w-max sm:w-auto sm:flex-wrap pb-1">
-            <GroupBadge
-              label="Hamısı"
-              count={counts?.[ALL_GROUPS] ?? "—"}
-              active={selected === ALL_GROUPS}
-              onClick={() => setGroup(ALL_GROUPS)}
-            />
-            {groups.map((group) => (
-              <GroupBadge
-                key={group.name}
-                label={group.label}
-                count={counts?.[group.name] ?? 0}
-                active={normalizeGroupName(selected) === normalizeGroupName(group.name)}
-                onClick={() => setGroup(group.name)}
-              />
-            ))}
-          </div>
+      <div
+        className={`grid grid-cols-1 gap-3 ${showFeatures ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+      >
+        <div>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+            Brendlər
+          </p>
+          <Select
+            mode="multiple"
+            allowClear
+            showSearch
+            value={pendingBrands}
+            onChange={setPendingBrands}
+            options={brandOptions}
+            optionFilterProp="label"
+            placeholder="Bütün brendlər"
+            className="w-full"
+            loading={brands === undefined}
+          />
         </div>
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-brand-cream to-transparent sm:hidden" />
+
+        <div>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+            Qruplar
+          </p>
+          <Select
+            mode="multiple"
+            allowClear
+            showSearch
+            value={pendingGroups}
+            onChange={setPendingGroups}
+            options={groupOptions}
+            optionFilterProp="label"
+            placeholder="Bütün qruplar"
+            className="w-full"
+            loading={groups === undefined}
+          />
+        </div>
+
+        {showFeatures && (
+          <div>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+              Xüsusiyyətlər
+            </p>
+            <Select
+              mode="multiple"
+              allowClear
+              showSearch
+              value={pendingFeatures}
+              onChange={setPendingFeatures}
+              options={featureOptions}
+              optionFilterProp="label"
+              placeholder="Hamısı"
+              className="w-full"
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-2 mt-3">
+        {hasAnySelection && (
+          <Button onClick={clearFilters}>Təmizlə</Button>
+        )}
+        <Button type="primary" onClick={applyFilters} disabled={!isDirty}>
+          Filtrlə
+        </Button>
       </div>
     </div>
   );

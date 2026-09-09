@@ -1,4 +1,4 @@
-import { type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { message } from "antd";
 import type { ProductRecord } from "../../db/types";
 import { formatMoney } from "../../utils/formatMoney";
@@ -11,6 +11,7 @@ import {
 } from "../../stores/useWishlistStore";
 import { FaCheck, FaHeart, FaShoppingCart } from "react-icons/fa";
 import { GiPerfumeBottle } from "react-icons/gi";
+import QuantityInput from "../Basket/QuantityInput";
 
 interface Props {
   product: ProductRecord;
@@ -21,15 +22,17 @@ export default function ProductCard({ product }: Props) {
   const { inCart } = useIsInCart(product.id);
   const inWishlist = useIsInWishlist(product.id);
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
+  const [quantity, setQuantity] = useState(1);
 
   const handleAddToCart = async (e: MouseEvent) => {
     e.stopPropagation();
     if (inCart) return;
 
     try {
-      const added = await addToCart(product);
+      const added = await addToCart(product, quantity);
       if (added) {
         message.success(`${product.name} səbətə əlavə edildi`);
+        setQuantity(1);
       }
     } catch {
       message.error("Səbətə əlavə edilə bilmədi");
@@ -63,15 +66,21 @@ export default function ProductCard({ product }: Props) {
         />
         <GiPerfumeBottle className="relative text-brand-dark/10 group-hover:text-brand-gold/20 transition-colors duration-300 text-[88px]" />
 
+        {!inCart && quantity > 1 && (
+          <div className="absolute bottom-3 left-3">
+            <span className="inline-flex items-baseline gap-1 bg-brand-dark text-white text-[13px] font-bold px-2.5 py-1 rounded-full tabular-nums">
+              {formatMoney(product.price * quantity, product.currencyCode)}
+              <span className="text-white/60 text-[9.5px] font-semibold">
+                × {quantity}
+              </span>
+            </span>
+          </div>
+        )}
+
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
           <span className="bg-brand-gold text-brand-dark text-[9.5px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
             {formatUnitLabel(product.unit)}
           </span>
-          {product.brand && (
-            <span className="bg-brand-dark text-white text-[9.5px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
-              {product.brand}
-            </span>
-          )}
         </div>
 
         <div className="absolute top-3 right-3 flex flex-col gap-2">
@@ -138,13 +147,21 @@ export default function ProductCard({ product }: Props) {
 
         <div className="h-px bg-brand-border mb-3" />
 
-        <div className="flex items-baseline gap-1.5 mb-4">
-          <span className="text-brand-gold font-bold text-[22px] tracking-tight tabular-nums">
-            {formatMoney(product.price, product.currencyCode)}
-          </span>
-          <span className="text-brand-muted text-xs">
-            / {formatUnitLabel(product.unit)}
-          </span>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-brand-gold font-bold text-[22px] tracking-tight tabular-nums">
+              {formatMoney(product.price, product.currencyCode)}
+            </span>
+            <span className="text-brand-muted text-xs">
+              / {formatUnitLabel(product.unit)}
+            </span>
+          </div>
+
+          {!inCart && (
+            <div onClick={(e) => e.stopPropagation()}>
+              <QuantityInput value={quantity} onChange={setQuantity} />
+            </div>
+          )}
         </div>
 
         <button

@@ -3,6 +3,7 @@ import { db } from "../db";
 import { ALL_GROUPS } from "../data/searchParams";
 import {
   formatGroupLabel,
+  normalizeGroupName,
   productMatchesGroup,
 } from "../data/groupLabels";
 import { getCatalogGroups } from "../repositories/groupRepository";
@@ -39,6 +40,31 @@ export function useProductCountsByGroup(): Record<string, number> | undefined {
 
     return counts;
   }, []);
+}
+
+export function useGroupsForBrands(brands: string[]): ProductGroupOption[] | undefined {
+  return useLiveQuery(async () => {
+    const [catalogGroups, products] = await Promise.all([
+      getCatalogGroups(),
+      db.products.toArray(),
+    ]);
+    const groups = catalogGroups.map((group) => ({
+      name: group.name,
+      label: formatGroupLabel(group.name),
+    }));
+
+    if (brands.length === 0) return groups;
+
+    const matchingGroupNames = new Set<string>();
+    for (const product of products) {
+      if (product.group && product.brand && brands.includes(product.brand)) {
+        matchingGroupNames.add(normalizeGroupName(product.group));
+      }
+    }
+
+    if (matchingGroupNames.size === 0) return groups;
+    return groups.filter((group) => matchingGroupNames.has(normalizeGroupName(group.name)));
+  }, [brands.join("|")]);
 }
 
 export function filterProductsByGroup<T extends { group: string | null }>(

@@ -1,5 +1,7 @@
 export const SEARCH_PARAMS = {
   group: "group",
+  brand: "brand",
+  feature: "feature",
   page: "page",
   query: "query",
 } as const;

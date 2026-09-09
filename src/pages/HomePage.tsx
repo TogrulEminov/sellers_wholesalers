@@ -2,23 +2,30 @@ import { useSearchParams } from "react-router";
 import { ProductGrid } from "../components/Product/ProductGrid";
 import CategoryFilter from "../components/Layout/CategoryFilter";
 import PageHero from "../components/Layout/PageHero";
-import { ALL_GROUPS, formatGroupLabel, SEARCH_PARAMS } from "../data/searchParams";
+import { formatGroupLabel, SEARCH_PARAMS } from "../data/searchParams";
 
 export default function HomePage() {
   const [searchParams] = useSearchParams();
-  const group = searchParams.get(SEARCH_PARAMS.group) ?? ALL_GROUPS;
+  const selectedGroups = searchParams.getAll(SEARCH_PARAMS.group);
+  const selectedBrands = searchParams.getAll(SEARCH_PARAMS.brand);
+  const selectedFeatures = searchParams.getAll(SEARCH_PARAMS.feature);
+  const hasFilters =
+    selectedGroups.length > 0 || selectedBrands.length > 0 || selectedFeatures.length > 0;
 
-  const pageTitle =
-    group === ALL_GROUPS ? "Məhsul kataloqu" : formatGroupLabel(group);
+  const singleGroupLabel =
+    selectedGroups.length === 1 && selectedBrands.length === 0
+      ? formatGroupLabel(selectedGroups[0])
+      : null;
 
-  const pageSubtitle =
-    group === ALL_GROUPS
-      ? "Topdan satış · yağlar, qablar və aksesuarlar"
-      : `${formatGroupLabel(group)} qrupu üzrə məhsullar`;
+  const pageTitle = singleGroupLabel ?? "Məhsul kataloqu";
+
+  const pageSubtitle = singleGroupLabel
+    ? `${singleGroupLabel} qrupu üzrə məhsullar`
+    : "Topdan satış · yağlar, qablar və aksesuarlar";
 
   return (
     <div className="container px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-      {group === ALL_GROUPS && (
+      {!hasFilters && (
         <PageHero
           title="Parfumeriya və aksesuar topdan satışı"
           subtitle="Kataloqumuzdakı bütün məhsullar topdan satış qiymətləri ilə hesabınıza bağlıdır."
