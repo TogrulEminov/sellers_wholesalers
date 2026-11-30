@@ -1,6 +1,7 @@
+"use client";
+
 import { Button, Form, Input } from "antd";
 import { CheckCircleOutlined, LockOutlined } from "@ant-design/icons";
-import { DEMO_PASSWORD } from "../../db/customerSeedData";
 
 interface Props {
   displayPhone: string;
@@ -20,7 +21,9 @@ export default function PasswordLoginStep({
   return (
     <div>
       <div className={compact ? "mb-5" : "mb-8"}>
-        <h1 className={`font-bold text-brand-dark ${compact ? "text-xl mb-1" : "text-2xl mb-2"}`}>
+        <h1
+          className={`font-bold text-brand-dark ${compact ? "text-xl mb-1" : "text-2xl mb-2"}`}
+        >
           Şifrənizi daxil edin
         </h1>
         <p className="text-gray-500 text-sm">Hesab şifrənizlə daxil olun</p>
@@ -29,8 +32,12 @@ export default function PasswordLoginStep({
       <div className="flex items-center gap-3 rounded-lg border border-brand-success/30 bg-brand-success/5 px-4 py-3 mb-6">
         <CheckCircleOutlined className="text-brand-success text-lg shrink-0" />
         <div className="flex-1 min-w-0">
-          <p className="text-[10px] text-gray-400 uppercase font-medium">Təsdiqlənmiş nömrə</p>
-          <p className="text-sm font-semibold text-brand-dark truncate">{displayPhone}</p>
+          <p className="text-[10px] text-gray-400 uppercase font-medium">
+            Təsdiqlənmiş nömrə
+          </p>
+          <p className="text-sm font-semibold text-brand-dark truncate">
+            {displayPhone}
+          </p>
         </div>
         <button
           type="button"
@@ -55,19 +62,13 @@ export default function PasswordLoginStep({
           />
         </Form.Item>
 
-        {!compact && (
-          <p className="text-xs text-gray-400 mb-4">
-            Demo şifrə: <span className="font-mono font-semibold text-brand-dark">{DEMO_PASSWORD}</span>
-          </p>
-        )}
-
         <Button
           type="primary"
           htmlType="submit"
           size="large"
           block
           loading={loading}
-          className="h-12 rounded-lg font-semibold bg-brand-dark hover:bg-brand-gold! border-none"
+          className="h-12 rounded-lg font-semibold bg-brand-dark text-white! hover:bg-brand-gold! border-none"
         >
           Daxil ol
         </Button>

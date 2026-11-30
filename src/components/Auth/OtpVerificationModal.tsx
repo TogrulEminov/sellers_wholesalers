@@ -1,6 +1,7 @@
+"use client";
+
 import { Button, Form, Input, Modal } from "antd";
 import { SafetyOutlined } from "@ant-design/icons";
-import { DEMO_OTP } from "../../db/customerSeedData";
 
 interface Props {
   open: boolean;
@@ -42,7 +43,8 @@ export default function OtpVerificationModal({
 
         <h2 className="text-lg font-bold text-brand-dark mb-1">SMS doğrulama</h2>
         <p className="text-sm text-gray-500 mb-1">
-          <span className="font-semibold text-brand-dark">{displayPhone}</span> nömrəsinə göndərilən kodu daxil edin
+          <span className="font-semibold text-brand-dark">{displayPhone}</span>{" "}
+          nömrəsinə göndərilən kodu daxil edin
         </p>
         <button
           type="button"
@@ -51,10 +53,6 @@ export default function OtpVerificationModal({
         >
           Nömrəni dəyiş
         </button>
-
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 mb-5">
-          Demo OTP: <span className="font-mono font-bold">{DEMO_OTP}</span>
-        </p>
 
         <Form layout="vertical" onFinish={(v) => onVerify(v.otp)}>
           <Form.Item

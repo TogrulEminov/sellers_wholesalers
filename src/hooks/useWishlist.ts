@@ -1,50 +1,25 @@
-import { useMemo } from "react";
-import type { WishlistItem } from "../stores/useWishlistStore";
-import { useWishlistStore } from "../stores/useWishlistStore";
-import { ALL_CATEGORIES } from "../data/searchParams";
+"use client";
 
-export type WishlistSort = "newest" | "price_asc" | "price_desc" | "name_asc" | "name_desc";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "@/db";
+import type { WishlistItemRecord } from "@/db/types";
+import { getWishlistItems, getWishlistCount } from "@/repositories/wishlistRepository";
 
-export function useFilteredWishlistItems(
-  unitFilter: string,
-  sortBy: WishlistSort,
-): WishlistItem[] {
-  const items = useWishlistStore((state) => state.items);
+export type WishlistSort = "newest" | "price-asc" | "price-desc" | "name-asc";
 
-  return useMemo(() => {
-    let filtered =
-      unitFilter === ALL_CATEGORIES
-        ? items
-        : items.filter((item) => item.product.unit === unitFilter);
-
-    filtered = [...filtered];
-
-    switch (sortBy) {
-      case "price_asc":
-        filtered.sort((a, b) => a.product.price - b.product.price);
-        break;
-      case "price_desc":
-        filtered.sort((a, b) => b.product.price - a.product.price);
-        break;
-      case "name_asc":
-        filtered.sort((a, b) => a.product.name.localeCompare(b.product.name, "az"));
-        break;
-      case "name_desc":
-        filtered.sort((a, b) => b.product.name.localeCompare(a.product.name, "az"));
-        break;
-      default:
-        filtered.sort((a, b) => b.addedAt - a.addedAt);
-    }
-
-    return filtered;
-  }, [items, unitFilter, sortBy]);
+export function useWishlistItems(): WishlistItemRecord[] | undefined {
+  return useLiveQuery(() => getWishlistItems(), []);
 }
 
-export function useWishlistUnitOptions(): { value: string; label: string }[] {
-  const items = useWishlistStore((state) => state.items);
+export function useWishlistCount(): number {
+  const count = useLiveQuery(() => getWishlistCount(), []);
+  return count ?? 0;
+}
 
-  return useMemo(() => {
-    const units = [...new Set(items.map((item) => item.product.unit))];
-    return units.map((unit) => ({ value: unit, label: unit }));
-  }, [items]);
+export function useIsInWishlist(productId: string): boolean {
+  const item = useLiveQuery(
+    () => (typeof window === "undefined" ? undefined : db.wishlistItems.get(productId)),
+    [productId],
+  );
+  return Boolean(item);
 }

@@ -1,48 +1,41 @@
-import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "../db";
-import type { ProductRecord } from "../db/types";
-import { ALL_GROUPS } from "../data/searchParams";
-import { productMatchesGroup } from "../data/groupLabels";
-import { productMatchesFeature } from "../data/productFeatures";
-import { productMatchesQuery } from "../repositories/productRepository";
+"use client";
 
-export function useProducts(
-  groups: string[],
-  brands: string[],
-  features: string[] = [],
-): ProductRecord[] | undefined {
-  return useLiveQuery(async () => {
-    const products = await db.products.toArray();
-    return products.filter((product) => {
-      const matchesGroup =
-        groups.length === 0 ||
-        groups.some((group) => productMatchesGroup(product.group, group));
-      const matchesBrand =
-        brands.length === 0 || (!!product.brand && brands.includes(product.brand));
-      const matchesFeature =
-        features.length === 0 ||
-        features.some((feature) => productMatchesFeature(product.name, feature));
-      return matchesGroup && matchesBrand && matchesFeature;
-    });
-  }, [groups.join("|"), brands.join("|"), features.join("|")]);
+import { useQuery } from "@tanstack/react-query";
+import { productService, type ProductFilterParams } from "@/services/productService";
+
+export function useProducts(params: ProductFilterParams) {
+  return useQuery({
+    queryKey: ["products", params],
+    queryFn: () => productService.getProducts(params),
+  });
 }
 
-export function useProductCount(group: string | null): number | undefined {
-  return useLiveQuery(async () => {
-    const products = await db.products.toArray();
-    if (!group || group === ALL_GROUPS) {
-      return products.length;
-    }
-    return products.filter((product) => productMatchesGroup(product.group, group)).length;
-  }, [group]);
+export function useProductSearch(query: string, page = 1, pageSize = 12) {
+  return useQuery({
+    queryKey: ["products", "search", query, page, pageSize],
+    queryFn: () => productService.searchProducts(query, page, pageSize),
+    enabled: Boolean(query.trim()),
+  });
 }
 
-export function useProductSearch(query: string): ProductRecord[] | undefined {
-  const normalized = query.trim();
+export function useProductGroups(brands?: string[]) {
+  return useQuery({
+    queryKey: ["products", "groups", brands ?? []],
+    queryFn: () => productService.getGroups(brands),
+  });
+}
 
-  return useLiveQuery(async () => {
-    if (!normalized) return [];
-    const products = await db.products.toArray();
-    return products.filter((product) => productMatchesQuery(product, normalized));
-  }, [normalized]);
+export function useProductBrands() {
+  return useQuery({
+    queryKey: ["products", "brands"],
+    queryFn: () => productService.getBrands(),
+  });
+}
+
+export function useProductFeatures(groups?: string[]) {
+  return useQuery({
+    queryKey: ["products", "features", groups ?? []],
+    queryFn: () => productService.getFeatures(groups),
+    enabled: Boolean(groups && groups.length > 0),
+  });
 }

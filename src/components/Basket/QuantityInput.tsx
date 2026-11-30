@@ -1,47 +1,60 @@
-import { BiMinus, BiPlus } from "react-icons/bi";
+"use client";
+
+import { FiMinus, FiPlus } from "react-icons/fi";
 
 interface Props {
   value: number;
+  onChange: (value: number) => void;
   min?: number;
   max?: number;
-  onChange?: (quantity: number) => void;
 }
 
-export default function QuantityInput({ value, min = 1, max = 99, onChange }: Props) {
-  const handleIncrement = () => {
-    if (value < max) onChange?.(value + 1);
+export default function QuantityInput({
+  value,
+  onChange,
+  min = 1,
+  max = 9999,
+}: Props) {
+  const decrease = () => {
+    if (value > min) onChange(value - 1);
   };
 
-  const handleDecrement = () => {
-    if (value > min) onChange?.(value - 1);
+  const increase = () => {
+    if (value < max) onChange(value + 1);
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="inline-flex items-center rounded-lg border border-brand-border bg-white overflow-hidden h-8">
       <button
         type="button"
-        onClick={handleDecrement}
+        onClick={decrease}
         disabled={value <= min}
-        className="w-8 h-8 rounded-md border border-gray-200 flex items-center justify-center text-gray-600
-                   hover:border-brand-gold hover:text-brand-gold
-                   disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        className="w-7 h-full flex items-center justify-center text-gray-500 hover:text-brand-dark hover:bg-brand-sand/60 disabled:opacity-40 cursor-pointer transition-colors"
+        aria-label="Azalt"
       >
-        <BiMinus className="w-3.5 h-3.5" />
+        <FiMinus className="w-3.5 h-3.5" />
       </button>
-
-      <span className="w-8 text-center font-semibold text-brand-dark text-sm tabular-nums select-none">
-        {value}
-      </span>
-
+      <input
+        type="number"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => {
+          const num = parseInt(e.target.value, 10);
+          if (!Number.isNaN(num)) {
+            onChange(Math.max(min, Math.min(max, num)));
+          }
+        }}
+        className="w-10 text-center text-xs font-semibold text-brand-dark outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+      />
       <button
         type="button"
-        onClick={handleIncrement}
+        onClick={increase}
         disabled={value >= max}
-        className="w-8 h-8 rounded-md border border-gray-200 flex items-center justify-center text-gray-600
-                   hover:border-brand-gold hover:text-brand-gold
-                   disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        className="w-7 h-full flex items-center justify-center text-gray-500 hover:text-brand-dark hover:bg-brand-sand/60 disabled:opacity-40 cursor-pointer transition-colors"
+        aria-label="Artır"
       >
-        <BiPlus className="w-3.5 h-3.5" />
+        <FiPlus className="w-3.5 h-3.5" />
       </button>
     </div>
   );

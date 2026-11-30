@@ -1,9 +1,11 @@
+"use client";
+
 import { useCallback, useState } from "react";
 import { message } from "antd";
-import type { AuthUser } from "../db/types";
-import { AuthError, login, sendOtp, verifyOtp } from "../services/authService";
+import type { UserProfile } from "@/shared/api/types";
+import { AuthError, login, sendOtp, verifyOtp } from "@/services/authService";
 
-export function useLoginFlow(onSuccess?: (user: AuthUser) => void) {
+export function useLoginFlow(onSuccess?: (user: UserProfile) => void) {
   const [phone, setPhone] = useState("");
   const [displayPhone, setDisplayPhone] = useState("");
   const [otpModalOpen, setOtpModalOpen] = useState(false);
@@ -21,7 +23,9 @@ export function useLoginFlow(onSuccess?: (user: AuthUser) => void) {
       setOtpModalOpen(true);
       message.success(`Kod ${result.displayPhone} nömrəsinə göndərildi`);
     } catch (error) {
-      message.error(error instanceof AuthError ? error.message : "Xəta baş verdi");
+      if (error instanceof AuthError) {
+        message.error(error.message);
+      }
     } finally {
       setSendingOtp(false);
     }
@@ -36,7 +40,9 @@ export function useLoginFlow(onSuccess?: (user: AuthUser) => void) {
         setOtpVerified(true);
         message.success("Nömrə doğrulandı");
       } catch (error) {
-        message.error(error instanceof AuthError ? error.message : "OTP doğrulanmadı");
+        if (error instanceof AuthError) {
+          message.error(error.message);
+        }
       } finally {
         setVerifyingOtp(false);
       }
@@ -57,20 +63,15 @@ export function useLoginFlow(onSuccess?: (user: AuthUser) => void) {
         message.success(`Xoş gəldiniz, ${user.name}!`);
         onSuccess?.(user);
       } catch (error) {
-        message.error(error instanceof AuthError ? error.message : "Daxil olmaq mümkün olmadı");
+        if (error instanceof AuthError) {
+          message.error(error.message);
+        }
       } finally {
         setLoggingIn(false);
       }
     },
     [phone, onSuccess],
   );
-
-  const resetToPhone = useCallback(() => {
-    setOtpModalOpen(false);
-    setOtpVerified(false);
-    setPhone("");
-    setDisplayPhone("");
-  }, []);
 
   const changePhone = useCallback(() => {
     setOtpModalOpen(false);
@@ -90,7 +91,6 @@ export function useLoginFlow(onSuccess?: (user: AuthUser) => void) {
     handleVerifyOtp,
     handleResendOtp,
     handleLogin,
-    resetToPhone,
     changePhone,
   };
 }

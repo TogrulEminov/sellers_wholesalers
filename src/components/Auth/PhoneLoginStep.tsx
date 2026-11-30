@@ -1,5 +1,13 @@
-import { Button, Form, Input } from "antd";
+"use client";
+
+import { useCallback } from "react";
+import { Button, Form, Input, type InputRef } from "antd";
 import { FaPhoneAlt } from "react-icons/fa";
+import {
+  DEFAULT_PHONE_PLACEHOLDER,
+  getAntdNativeInput,
+  usePhoneMask,
+} from "@/helper/phonevalidation";
 
 interface Props {
   loading?: boolean;
@@ -7,11 +15,43 @@ interface Props {
   compact?: boolean;
 }
 
-export default function PhoneLoginStep({ loading, onSubmit, compact = false }: Props) {
+export default function PhoneLoginStep({
+  loading,
+  onSubmit,
+  compact = false,
+}: Props) {
+  const [form] = Form.useForm<{ phone: string }>();
+  const phoneValue = Form.useWatch("phone", form);
+
+  const handleAccept = useCallback(
+    (maskedValue: string) => {
+      form.setFieldValue("phone", maskedValue);
+    },
+    [form],
+  );
+
+  const setMaskRef = usePhoneMask(phoneValue, handleAccept);
+
+  const attachMask = useCallback(
+    (instance: InputRef | null) => {
+      if (!instance) {
+        setMaskRef(null);
+        return;
+      }
+      const nativeInput = getAntdNativeInput(instance);
+      if (nativeInput) {
+        setMaskRef(nativeInput);
+      }
+    },
+    [setMaskRef],
+  );
+
   return (
     <div>
       <div className={compact ? "mb-5" : "mb-8"}>
-        <h1 className={`font-bold text-brand-dark ${compact ? "text-xl mb-1" : "text-2xl mb-2"}`}>
+        <h1
+          className={`font-bold text-brand-dark ${compact ? "text-xl mb-1" : "text-2xl mb-2"}`}
+        >
           Daxil ol
         </h1>
         <p className="text-gray-500 text-sm">
@@ -19,7 +59,7 @@ export default function PhoneLoginStep({ loading, onSubmit, compact = false }: P
         </p>
       </div>
 
-      <Form layout="vertical" onFinish={(v) => onSubmit(v.phone)}>
+      <Form form={form} layout="vertical" onFinish={(v) => onSubmit(v.phone)}>
         <Form.Item
           name="phone"
           label="Telefon nömrəsi"
@@ -30,25 +70,22 @@ export default function PhoneLoginStep({ loading, onSubmit, compact = false }: P
                 if (!value) return Promise.resolve();
                 const digits = String(value).replace(/\D/g, "");
                 if (digits.length >= 9) return Promise.resolve();
-                return Promise.reject(new Error("Düzgün telefon nömrəsi daxil edin"));
+                return Promise.reject(
+                  new Error("Düzgün telefon nömrəsi daxil edin"),
+                );
               },
             },
           ]}
         >
           <Input
+            ref={attachMask}
             size="large"
-            placeholder="055 375 85 00"
+            type="tel"
+            placeholder={DEFAULT_PHONE_PLACEHOLDER}
             prefix={<FaPhoneAlt className="text-brand-gold" />}
             className="h-12 rounded-lg"
           />
         </Form.Item>
-
-        {!compact && (
-          <p className="text-xs text-gray-400 mb-4">
-            Test: <span className="font-mono text-brand-dark">055 375 85 00</span> ·{" "}
-            <span className="font-mono text-brand-dark">051 305 39 22</span>
-          </p>
-        )}
 
         <Button
           type="primary"

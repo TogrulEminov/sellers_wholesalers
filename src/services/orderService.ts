@@ -1,46 +1,39 @@
-import { db } from "../db";
-import type { CartItemWithProduct, OrderRecord } from "../db/types";
-import { buildDefaultInvoice } from "../data/invoiceLabels";
+import { apiClient } from "@/shared/api/axios";
+import { API_ROUTES } from "@/shared/api/apiRoutes";
+import type { CartItemWithProduct } from "@/db/types";
+import type { ApiResponse, OrderRecord } from "@/shared/api/types";
 
-function generateOrderNumber(): string {
-  const year = new Date().getFullYear();
-  const suffix = String(Date.now()).slice(-4);
-  return `SIF-${year}-${suffix}`;
-}
+export const orderService = {
+  getOrders: async (): Promise<OrderRecord[]> => {
+    const response = await apiClient.get<ApiResponse<OrderRecord[]> | OrderRecord[]>(
+      API_ROUTES.orders.list,
+    );
+    const data =
+      response.data && typeof response.data === "object" && "data" in response.data
+        ? (response.data as ApiResponse<OrderRecord[]>).data
+        : (response.data as OrderRecord[]);
+    return Array.isArray(data) ? data : [];
+  },
 
-export async function createOrderFromCart(
-  customerId: string,
-  items: CartItemWithProduct[],
-): Promise<OrderRecord> {
-  const orderItems = items.map((item) => ({
-    productCode: item.product.code,
-    productName: item.product.name,
-    quantity: item.quantity,
-    unit: item.product.unit,
-    price: item.product.price,
-  }));
+  createOrderFromCart: async (items: CartItemWithProduct[]): Promise<OrderRecord> => {
+    const payload = {
+      items: items.map((item) => ({
+        productId: item.product.id,
+        productCode: item.product.code,
+        productName: item.product.name,
+        quantity: item.quantity,
+        unit: item.product.unit,
+        price: item.product.price,
+      })),
+    };
 
-  const totalAmount = items.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
-    0,
-  );
+    const response = await apiClient.post<ApiResponse<OrderRecord> | OrderRecord>(
+      API_ROUTES.orders.create,
+      payload,
+    );
 
-  const orderNumber = generateOrderNumber();
-  const createdAt = Date.now();
-
-  const order: OrderRecord = {
-    id: `ord-${Date.now()}`,
-    customerId,
-    orderNumber,
-    status: "pending",
-    totalAmount,
-    currencyCode: items[0]?.product.currencyCode ?? "AZN",
-    itemCount: orderItems.length,
-    items: orderItems,
-    createdAt,
-    invoice: buildDefaultInvoice(orderNumber, createdAt),
-  };
-
-  await db.orders.add(order);
-  return order;
-}
+    return response.data && typeof response.data === "object" && "data" in response.data
+      ? (response.data as ApiResponse<OrderRecord>).data
+      : (response.data as OrderRecord);
+  },
+};

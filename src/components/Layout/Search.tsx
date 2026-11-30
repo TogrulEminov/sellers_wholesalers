@@ -1,7 +1,8 @@
-import { useNavigate, useSearchParams } from "react-router";
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { mainPath } from "../../data/constant.tsx";
-import { SEARCH_PARAMS } from "../../data/searchParams";
+import { ROUTES, SEARCH_PARAMS } from "@/data/routes";
 import { FaSearch } from "react-icons/fa";
 
 interface Props {
@@ -9,8 +10,8 @@ interface Props {
 }
 
 export default function SearchComponent({ variant = "light" }: Props) {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const id = useId();
   const urlQuery = searchParams.get(SEARCH_PARAMS.query) ?? "";
   const [search, setSearch] = useState<string>(urlQuery);
@@ -24,15 +25,16 @@ export default function SearchComponent({ variant = "light" }: Props) {
     e.preventDefault();
     const trimmed = search.trim();
     if (trimmed) {
-      navigate({
-        pathname: mainPath.searchPage.main,
-        search: `${SEARCH_PARAMS.query}=${encodeURIComponent(trimmed)}`,
-      });
+      router.push(ROUTES.searchWithQuery(trimmed));
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} id={id} className="w-full flex items-center relative group">
+    <form
+      onSubmit={handleSubmit}
+      id={id}
+      className="w-full flex items-center relative group"
+    >
       <input
         value={search}
         onChange={(e) => setSearch(e.currentTarget.value)}

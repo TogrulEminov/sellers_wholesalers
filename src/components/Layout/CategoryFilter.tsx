@@ -1,13 +1,20 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import { Button, Select } from "antd";
-import { useSearchParams } from "react-router";
-import { SEARCH_PARAMS } from "../../data/searchParams";
-import { useGroupsForBrands, useProductCountsByGroup } from "../../hooks/useProductGroups";
-import { useProductBrands, useProductCountsByBrand } from "../../hooks/useProductBrands";
-import { useProductFeatures } from "../../hooks/useProductFeatures";
+import { FiFilter, FiX } from "react-icons/fi";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { SEARCH_PARAMS } from "@/data/routes";
+import {
+  useProductBrands,
+  useProductFeatures,
+  useProductGroups,
+} from "@/hooks/useProducts";
 
 export default function CategoryFilter() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const committedGroups = searchParams.getAll(SEARCH_PARAMS.group);
   const committedBrands = searchParams.getAll(SEARCH_PARAMS.brand);
@@ -17,52 +24,54 @@ export default function CategoryFilter() {
   const [pendingGroups, setPendingGroups] = useState(committedGroups);
   const [pendingFeatures, setPendingFeatures] = useState(committedFeatures);
 
+  const groupsKey = committedGroups.join("|");
+  const brandsKey = committedBrands.join("|");
+  const featuresKey = committedFeatures.join("|");
+
   useEffect(() => {
     setPendingBrands(committedBrands);
     setPendingGroups(committedGroups);
     setPendingFeatures(committedFeatures);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [committedBrands.join("|"), committedGroups.join("|"), committedFeatures.join("|")]);
+  }, [brandsKey, groupsKey, featuresKey]);
 
-  const brands = useProductBrands();
-  const brandCounts = useProductCountsByBrand();
-  const groups = useGroupsForBrands(pendingBrands);
-  const groupCounts = useProductCountsByGroup();
-  const features = useProductFeatures(pendingGroups);
-
-  useEffect(() => {
-    if (features === undefined) return;
-    const validNames = new Set(features.map((feature) => feature.name));
-    setPendingFeatures((current) => current.filter((feature) => validNames.has(feature)));
-  }, [features]);
+  const { data: brands, isLoading: brandsLoading } = useProductBrands();
+  const { data: groups, isLoading: groupsLoading } = useProductGroups(pendingBrands);
+  const { data: features } = useProductFeatures(pendingGroups);
 
   const brandOptions = (brands ?? []).map((brand) => ({
     value: brand.name,
-    label: `${brand.label} (${brandCounts?.[brand.name] ?? 0})`,
+    label:
+      brand.count !== undefined
+        ? `${brand.label ?? brand.name} (${brand.count})`
+        : (brand.label ?? brand.name),
   }));
 
   const groupOptions = (groups ?? []).map((group) => ({
     value: group.name,
-    label: `${group.label} (${groupCounts?.[group.name] ?? 0})`,
+    label:
+      group.count !== undefined
+        ? `${group.label ?? group.name} (${group.count})`
+        : (group.label ?? group.name),
   }));
 
   const featureOptions = (features ?? []).map((feature) => ({
     value: feature.name,
-    label: feature.label,
+    label: feature.label ?? feature.name,
   }));
 
   const showFeatures = pendingGroups.length > 0 && featureOptions.length > 0;
 
   const isDirty =
-    pendingBrands.join("|") !== committedBrands.join("|") ||
-    pendingGroups.join("|") !== committedGroups.join("|") ||
-    pendingFeatures.join("|") !== committedFeatures.join("|");
+    pendingBrands.join("|") !== brandsKey ||
+    pendingGroups.join("|") !== groupsKey ||
+    pendingFeatures.join("|") !== featuresKey;
 
   const hasAnySelection =
     pendingBrands.length > 0 || pendingGroups.length > 0 || pendingFeatures.length > 0;
 
   const applyFilters = () => {
-    const next = new URLSearchParams(searchParams);
+    const next = new URLSearchParams(searchParams.toString());
     next.delete(SEARCH_PARAMS.brand);
     next.delete(SEARCH_PARAMS.group);
     next.delete(SEARCH_PARAMS.feature);
@@ -70,28 +79,30 @@ export default function CategoryFilter() {
     pendingGroups.forEach((value) => next.append(SEARCH_PARAMS.group, value));
     pendingFeatures.forEach((value) => next.append(SEARCH_PARAMS.feature, value));
     next.delete(SEARCH_PARAMS.page);
-    setSearchParams(next, { replace: true });
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname);
   };
 
   const clearFilters = () => {
     setPendingBrands([]);
     setPendingGroups([]);
     setPendingFeatures([]);
-    const next = new URLSearchParams(searchParams);
+    const next = new URLSearchParams(searchParams.toString());
     next.delete(SEARCH_PARAMS.brand);
     next.delete(SEARCH_PARAMS.group);
     next.delete(SEARCH_PARAMS.feature);
     next.delete(SEARCH_PARAMS.page);
-    setSearchParams(next, { replace: true });
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname);
   };
 
   return (
-    <div className="mb-6">
+    <div className="mb-7 rounded-2xl bg-white border border-brand-border p-4 sm:p-5 shadow-[0_2px_10px_rgba(22,20,18,0.03)]">
       <div
-        className={`grid grid-cols-1 gap-3 ${showFeatures ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+        className={`grid grid-cols-1 gap-4 ${showFeatures ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
       >
         <div>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+          <p className="text-[11px] font-bold text-brand-muted uppercase tracking-[0.14em] mb-2">
             Brendlər
           </p>
           <Select
@@ -104,12 +115,12 @@ export default function CategoryFilter() {
             optionFilterProp="label"
             placeholder="Bütün brendlər"
             className="w-full"
-            loading={brands === undefined}
+            loading={brandsLoading}
           />
         </div>
 
         <div>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+          <p className="text-[11px] font-bold text-brand-muted uppercase tracking-[0.14em] mb-2">
             Qruplar
           </p>
           <Select
@@ -122,13 +133,13 @@ export default function CategoryFilter() {
             optionFilterProp="label"
             placeholder="Bütün qruplar"
             className="w-full"
-            loading={groups === undefined}
+            loading={groupsLoading}
           />
         </div>
 
         {showFeatures && (
           <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+            <p className="text-[11px] font-bold text-brand-muted uppercase tracking-[0.14em] mb-2">
               Xüsusiyyətlər
             </p>
             <Select
@@ -146,11 +157,19 @@ export default function CategoryFilter() {
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 mt-3">
+      <div className="flex items-center justify-end gap-2.5 mt-4 pt-3.5 border-t border-brand-border/70">
         {hasAnySelection && (
-          <Button onClick={clearFilters}>Təmizlə</Button>
+          <Button icon={<FiX />} onClick={clearFilters}>
+            Təmizlə
+          </Button>
         )}
-        <Button type="primary" onClick={applyFilters} disabled={!isDirty}>
+        <Button
+          type="primary"
+          icon={<FiFilter />}
+          onClick={applyFilters}
+          disabled={!isDirty}
+          className="font-semibold"
+        >
           Filtrlə
         </Button>
       </div>

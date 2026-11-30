@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand-dark: #161412;
+  --color-brand-darker: #0c0b0a;
+  --color-brand-gold: #d4962a;
+  --color-brand-gold-light: #e8b85b;
+  --color-brand-copper: #b97f1e;
+  --color-brand-cream: #faf7f2;
+  --color-brand-surface: #ffffff;
+  --color-brand-sand: #f3ece1;
+  --color-brand-text: #161412;
+  --color-brand-muted: #7c7267;
+  --color-brand-border: #e7dfd3;
+  --color-brand-success: #2e7d5a;
+  --font-sans: var(--font-dm-sans), "DM Sans", Inter, system-ui, sans-serif;
+}
+
+@layer base {
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  ul,
+  ol,
+  dl {
+    margin: 0;
+  }
+}
+
+body {
+  font-family: var(--font-dm-sans), "DM Sans", Inter, system-ui, sans-serif;
+  background-color: var(--color-brand-cream);
+  color: var(--color-brand-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f3ece1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4962a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #161412;
+}
+
+@layer utilities {
+  .container {
+    width: 100%;
+    max-width: 80rem;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}

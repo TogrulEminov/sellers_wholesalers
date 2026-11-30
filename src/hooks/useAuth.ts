@@ -1,15 +1,32 @@
-import { useLiveQuery } from "dexie-react-hooks";
-import { getAuthState } from "../services/authService";
-import type { AuthUser } from "../db/types";
+"use client";
 
-export function useAuth():
-  | { isAuthenticated: boolean; user: AuthUser | null; loading: true }
-  | { isAuthenticated: boolean; user: AuthUser | null; loading: false } {
-  const auth = useLiveQuery(() => getAuthState(), []);
+import { useEffect } from "react";
+import { useAuthStore } from "@/stores/useAuthStore";
+import type { UserProfile } from "@/shared/api/types";
 
-  if (auth === undefined) {
-    return { isAuthenticated: false, user: null, loading: true };
-  }
+export function useAuth(): {
+  isAuthenticated: boolean;
+  user: UserProfile | null;
+  loading: boolean;
+  isInitialized: boolean;
+  logout: () => void;
+} {
+  const { user, isAuthenticated, isLoading, isInitialized, initAuth, logout } =
+    useAuthStore();
 
-  return { ...auth, loading: false };
+  useEffect(() => {
+    if (!isInitialized) {
+      initAuth();
+    }
+  }, [isInitialized, initAuth]);
+
+  return {
+    isAuthenticated,
+    user,
+    loading: isLoading && !isInitialized,
+    isInitialized,
+    logout,
+  };
 }
+
+export default useAuth;

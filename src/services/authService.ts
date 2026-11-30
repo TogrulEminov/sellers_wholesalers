@@ -1,30 +1,7 @@
-import { DEMO_OTP } from "../db/customerSeedData";
-import type { AuthUser, CustomerRecord } from "../db/types";
-import {
-  clearSession,
-  createSession,
-  deleteOtp,
-  getCurrentSession,
-  getValidOtp,
-  saveOtp,
-} from "../repositories/authRepository";
-import {
-  findCustomerByPhone,
-  getCustomerById,
-  verifyCustomerPassword,
-} from "../repositories/customerRepository";
-import { formatPhoneDisplay, isValidPhoneInput, normalizePhone } from "../utils/phone";
-
-function mapCustomerToAuthUser(customer: CustomerRecord, phone: string): AuthUser {
-  return {
-    id: customer.id,
-    code: customer.code,
-    name: `${customer.name.trim()} ${customer.lastName.trim()}`,
-    phone,
-    group: customer.group,
-    department: customer.department,
-  };
-}
+import { apiClient, type CustomAxiosRequestConfig } from "@/shared/api/axios";
+import { API_ROUTES } from "@/shared/api/apiRoutes";
+import { useAuthStore } from "@/stores/useAuthStore";
+import type { UserProfile } from "@/shared/api/types";
 
 export class AuthError extends Error {
   constructor(message: string) {
@@ -34,95 +11,60 @@ export class AuthError extends Error {
 }
 
 export async function sendOtp(phone: string): Promise<{ displayPhone: string }> {
-  if (!isValidPhoneInput(phone)) {
-    throw new AuthError("Düzgün telefon nömrəsi daxil edin (məs: 055 375 85 00)");
+  const cleanPhone = phone.trim();
+  if (!cleanPhone) {
+    throw new AuthError("Telefon nömrəsi daxil edin");
   }
 
-  const customer = await findCustomerByPhone(phone);
-  if (!customer) {
-    throw new AuthError("Bu nömrə sistemdə qeydiyyatda deyil");
-  }
-
-  if (customer.isActive !== 1) {
-    throw new AuthError("Hesabınız aktiv deyil. Satış nümayəndəsi ilə əlaqə saxlayın");
-  }
-
-  const phoneNormalized = normalizePhone(phone);
-
-  await saveOtp({
-    phoneNormalized,
-    code: DEMO_OTP,
-    customerId: customer.id,
+  await apiClient.post(API_ROUTES.auth.sendOtp, {
+    phone: cleanPhone,
   });
 
-  return {
-    displayPhone: formatPhoneDisplay(phoneNormalized),
-  };
+  return { displayPhone: cleanPhone };
 }
 
 export async function verifyOtp(phone: string, otp: string): Promise<void> {
-  const phoneNormalized = normalizePhone(phone);
-  const record = await getValidOtp(phoneNormalized);
-
-  if (!record) {
-    throw new AuthError("OTP kodunun vaxtı bitib. Yenidən göndərin");
-  }
-
-  if (record.code !== otp.trim()) {
-    throw new AuthError("OTP kodu yanlışdır");
-  }
+  const cleanPhone = phone.trim();
+  await apiClient.post(API_ROUTES.auth.verifyOtp, {
+    phone: cleanPhone,
+    code: otp.trim(),
+  });
 }
 
-export async function login(phone: string, password: string): Promise<AuthUser> {
-  const phoneNormalized = normalizePhone(phone);
-  const otp = await getValidOtp(phoneNormalized);
+/**
+ * Giriş sorğusu.
+ * Backend HTTP-Only Cookie təyin edir (withCredentials: true),
+ * ardınca istifadəçi məlumatları birbaşa /users/me üzərindən yüklənir.
+ */
+export async function login(phone: string, password: string): Promise<UserProfile> {
+  const cleanPhone = phone.trim();
 
-  if (!otp) {
-    throw new AuthError("OTP doğrulaması tələb olunur");
-  }
-
-  const customer = await getCustomerById(otp.customerId);
-  if (!customer) {
-    throw new AuthError("İstifadəçi tapılmadı");
-  }
-
-  const isValidPassword = await verifyCustomerPassword(customer.id, password);
-  if (!isValidPassword) {
-    throw new AuthError("Şifrə yanlışdır");
-  }
-
-  await createSession({
-    customerId: customer.id,
-    phone: formatPhoneDisplay(phoneNormalized),
-    phoneNormalized,
+  await apiClient.post(API_ROUTES.auth.login, {
+    phone: cleanPhone,
+    password,
   });
 
-  await deleteOtp(phoneNormalized);
-
-  return mapCustomerToAuthUser(customer, formatPhoneDisplay(phoneNormalized));
+  const me = await useAuthStore.getState().fetchCurrentUser();
+  if (!me) {
+    throw new AuthError("İstifadəçi məlumatları yüklənə bilmədi");
+  }
+  return me;
 }
 
 export async function logout(): Promise<void> {
-  await clearSession();
+  try {
+    await apiClient.post(
+      API_ROUTES.auth.logout,
+      {},
+      { skipGlobalError: true } as CustomAxiosRequestConfig,
+    );
+  } catch {
+    // Səssiz keç
+  } finally {
+    useAuthStore.getState().logout();
+  }
 }
 
-export async function getAuthState(): Promise<{
-  isAuthenticated: boolean;
-  user: AuthUser | null;
-}> {
-  const session = await getCurrentSession();
-  if (!session) {
-    return { isAuthenticated: false, user: null };
-  }
-
-  const customer = await getCustomerById(session.customerId);
-  if (!customer || customer.isActive !== 1) {
-    await clearSession();
-    return { isAuthenticated: false, user: null };
-  }
-
-  return {
-    isAuthenticated: true,
-    user: mapCustomerToAuthUser(customer, session.phone),
-  };
+export async function getCurrentUser(): Promise<UserProfile | null> {
+  return useAuthStore.getState().fetchCurrentUser();
 }

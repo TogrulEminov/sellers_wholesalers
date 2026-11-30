@@ -1,54 +1,51 @@
+"use client";
+
 import { Modal } from "antd";
-import type { AuthUser } from "../../db/types";
-import OtpVerificationModal from "./OtpVerificationModal";
-import PasswordLoginStep from "./PasswordLoginStep";
+import type { UserProfile } from "@/shared/api/types";
+import { useLoginFlow } from "@/hooks/useLoginFlow";
 import PhoneLoginStep from "./PhoneLoginStep";
-import { useLoginFlow } from "../../hooks/useLoginFlow";
+import PasswordLoginStep from "./PasswordLoginStep";
+import OtpVerificationModal from "./OtpVerificationModal";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onSuccess: (user: AuthUser) => void;
+  onSuccess?: (user: UserProfile) => void;
 }
 
 export default function LoginModal({ open, onClose, onSuccess }: Props) {
   const flow = useLoginFlow((user) => {
-    onSuccess(user);
     onClose();
+    onSuccess?.(user);
   });
-
-  const handleClose = () => {
-    flow.resetToPhone();
-    onClose();
-  };
 
   return (
     <>
       <Modal
         open={open}
-        onCancel={handleClose}
+        onCancel={onClose}
         footer={null}
-        width={420}
         centered
+        width={440}
         destroyOnHidden
-        title={null}
-        closable
       >
-        {!flow.otpVerified ? (
-          <PhoneLoginStep
-            compact
-            loading={flow.sendingOtp}
-            onSubmit={flow.handleSendOtp}
-          />
-        ) : (
-          <PasswordLoginStep
-            compact
-            displayPhone={flow.displayPhone}
-            loading={flow.loggingIn}
-            onSubmit={flow.handleLogin}
-            onChangePhone={flow.changePhone}
-          />
-        )}
+        <div className="pt-2">
+          {!flow.otpVerified ? (
+            <PhoneLoginStep
+              compact
+              loading={flow.sendingOtp}
+              onSubmit={flow.handleSendOtp}
+            />
+          ) : (
+            <PasswordLoginStep
+              compact
+              displayPhone={flow.displayPhone}
+              loading={flow.loggingIn}
+              onSubmit={flow.handleLogin}
+              onChangePhone={flow.changePhone}
+            />
+          )}
+        </div>
       </Modal>
 
       <OtpVerificationModal

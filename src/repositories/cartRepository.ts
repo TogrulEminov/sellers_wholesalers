@@ -1,44 +1,39 @@
-import { db } from "../db";
-import type { CartItemRecord, CartItemWithProduct } from "../db/types";
+import { db } from "@/db";
+import type { CartItemRecord, CartItemWithProduct } from "@/db/types";
+import type { ProductItem } from "@/shared/api/types";
 
 export async function getCartItems(): Promise<CartItemWithProduct[]> {
+  if (typeof window === "undefined") return [];
   const items = await db.cartItems.orderBy("addedAt").reverse().toArray();
-  const result: CartItemWithProduct[] = [];
-
-  for (const item of items) {
-    const product = await db.products.get(item.productId);
-    if (product) {
-      result.push({
-        product,
-        quantity: item.quantity,
-        addedAt: item.addedAt,
-      });
-    }
-  }
-
-  return result;
+  return items.map((item) => ({
+    product: item.product,
+    quantity: item.quantity,
+    addedAt: item.addedAt,
+  }));
 }
 
 export async function getCartItemCount(): Promise<number> {
+  if (typeof window === "undefined") return 0;
   return db.cartItems.count();
 }
 
-export async function getCartTotalPrice(): Promise<number> {
-  const items = await getCartItems();
-  return items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-}
-
-export async function addCartItem(productId: string, quantity = 1): Promise<boolean> {
-  const existing = await db.cartItems.get(productId);
+export async function addCartItem(product: ProductItem, quantity = 1): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  const existing = await db.cartItems.get(product.id);
 
   if (existing) {
-    return false;
+    await db.cartItems.update(product.id, {
+      quantity: existing.quantity + quantity,
+      product,
+    });
+    return true;
   }
 
   const record: CartItemRecord = {
-    productId,
+    productId: product.id,
     quantity,
     addedAt: Date.now(),
+    product,
   };
   await db.cartItems.put(record);
   return true;
@@ -48,6 +43,7 @@ export async function updateCartItemQuantity(
   productId: string,
   quantity: number,
 ): Promise<void> {
+  if (typeof window === "undefined") return;
   if (quantity <= 0) {
     await db.cartItems.delete(productId);
     return;
@@ -56,9 +52,11 @@ export async function updateCartItemQuantity(
 }
 
 export async function removeCartItem(productId: string): Promise<void> {
+  if (typeof window === "undefined") return;
   await db.cartItems.delete(productId);
 }
 
 export async function clearCart(): Promise<void> {
+  if (typeof window === "undefined") return;
   await db.cartItems.clear();
 }
