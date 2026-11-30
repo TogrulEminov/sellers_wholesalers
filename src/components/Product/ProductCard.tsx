@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, type MouseEvent } from "react";
-import { message } from "antd";
+import Image from "next/image";
+import { antdMessage as message } from "@/utils/antdFeedback";
 import type { ProductItem } from "@/shared/api/types";
 import { formatMoney } from "@/utils/formatMoney";
+import { getR2ImageUrl } from "@/utils/getFileUrl";
 import { formatUnitLabel } from "@/data/labels";
 import { useIsInCart } from "@/hooks/useCart";
 import { useIsInWishlist } from "@/hooks/useWishlist";
@@ -19,6 +21,7 @@ interface Props {
 
 export default function ProductCard({ product }: Props) {
   const groupLabel = product.group ?? null;
+  const imageSrc = getR2ImageUrl(product.imageUrl);
   const { inCart } = useIsInCart(product.id);
   const inWishlist = useIsInWishlist(product.id);
   const [quantity, setQuantity] = useState(1);
@@ -58,12 +61,13 @@ export default function ProductCard({ product }: Props) {
         ${inCart ? "border-brand-gold/70 shadow-[0_6px_20px_rgba(212,150,42,0.12)]" : "border-brand-border/90 hover:border-brand-gold/45"}`}
     >
       <div className="relative aspect-4/3 overflow-hidden bg-linear-to-br from-brand-sand via-brand-cream to-brand-gold/10 flex items-center justify-center">
-        {product.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={product.imageUrl}
+        {imageSrc ? (
+          <Image
+            src={imageSrc}
             alt={product.name}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
           <>

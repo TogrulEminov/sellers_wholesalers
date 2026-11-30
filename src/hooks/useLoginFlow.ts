@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { message } from "antd";
+import { antdMessage as message } from "@/utils/antdFeedback";
 import type { UserProfile } from "@/shared/api/types";
 import { AuthError, login, sendOtp, verifyOtp } from "@/services/authService";
 

@@ -6,13 +6,7 @@ import type {
 } from "@/shared/api/types";
 import productsJson from "@/json/Product.json";
 import groupsJson from "@/json/Group.json";
-
-/**
- * Müvəqqəti JSON fallback kataloqu.
- * API cavab vermədikdə məhsul, brend, qrup və xüsusiyyət datalarını təmin edir.
- * Backend tam inteqrasiya olunduqda bu faylı və `src/json/` qovluğunu silə bilərsiniz.
- */
-
+ 
 interface RawProduct {
   Id?: number | string;
   Code?: string;

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Button, Empty, Modal, Select, Spin, message } from "antd";
+import { Button, Empty, Select, Spin } from "antd";
+import { antdMessage as message, antdModal as Modal } from "@/utils/antdFeedback";
 import { FiArrowLeft, FiTrash2 } from "react-icons/fi";
 import PageHero from "@/components/Layout/PageHero";
 import ProductCard from "@/components/Product/ProductCard";

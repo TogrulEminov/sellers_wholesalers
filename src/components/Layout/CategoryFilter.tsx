@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Select } from "antd";
 import { FiFilter, FiX } from "react-icons/fi";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -11,6 +11,13 @@ import {
   useProductGroups,
 } from "@/hooks/useProducts";
 
+interface FilterDraft {
+  key: string;
+  brands: string[];
+  groups: string[];
+  features: string[];
+}
+
 export default function CategoryFilter() {
   const router = useRouter();
   const pathname = usePathname();
@@ -20,20 +27,27 @@ export default function CategoryFilter() {
   const committedBrands = searchParams.getAll(SEARCH_PARAMS.brand);
   const committedFeatures = searchParams.getAll(SEARCH_PARAMS.feature);
 
-  const [pendingBrands, setPendingBrands] = useState(committedBrands);
-  const [pendingGroups, setPendingGroups] = useState(committedGroups);
-  const [pendingFeatures, setPendingFeatures] = useState(committedFeatures);
-
   const groupsKey = committedGroups.join("|");
   const brandsKey = committedBrands.join("|");
   const featuresKey = committedFeatures.join("|");
+  const committedKey = `${brandsKey}__${groupsKey}__${featuresKey}`;
 
-  useEffect(() => {
-    setPendingBrands(committedBrands);
-    setPendingGroups(committedGroups);
-    setPendingFeatures(committedFeatures);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brandsKey, groupsKey, featuresKey]);
+  // URL dəyişəndə draft avtomatik sıfırlanır (useEffect-də setState olmadan)
+  const [draft, setDraft] = useState<FilterDraft | null>(null);
+
+  const activeDraft = draft && draft.key === committedKey ? draft : null;
+  const pendingBrands = activeDraft ? activeDraft.brands : committedBrands;
+  const pendingGroups = activeDraft ? activeDraft.groups : committedGroups;
+  const pendingFeatures = activeDraft ? activeDraft.features : committedFeatures;
+
+  const updateDraft = (patch: Partial<Omit<FilterDraft, "key">>) => {
+    setDraft({
+      key: committedKey,
+      brands: patch.brands ?? pendingBrands,
+      groups: patch.groups ?? pendingGroups,
+      features: patch.features ?? pendingFeatures,
+    });
+  };
 
   const { data: brands, isLoading: brandsLoading } = useProductBrands();
   const { data: groups, isLoading: groupsLoading } = useProductGroups(pendingBrands);
@@ -79,14 +93,13 @@ export default function CategoryFilter() {
     pendingGroups.forEach((value) => next.append(SEARCH_PARAMS.group, value));
     pendingFeatures.forEach((value) => next.append(SEARCH_PARAMS.feature, value));
     next.delete(SEARCH_PARAMS.page);
+    setDraft(null);
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname);
   };
 
   const clearFilters = () => {
-    setPendingBrands([]);
-    setPendingGroups([]);
-    setPendingFeatures([]);
+    setDraft(null);
     const next = new URLSearchParams(searchParams.toString());
     next.delete(SEARCH_PARAMS.brand);
     next.delete(SEARCH_PARAMS.group);
@@ -110,7 +123,7 @@ export default function CategoryFilter() {
             allowClear
             showSearch
             value={pendingBrands}
-            onChange={setPendingBrands}
+            onChange={(val) => updateDraft({ brands: val })}
             options={brandOptions}
             optionFilterProp="label"
             placeholder="Bütün brendlər"
@@ -128,7 +141,7 @@ export default function CategoryFilter() {
             allowClear
             showSearch
             value={pendingGroups}
-            onChange={setPendingGroups}
+            onChange={(val) => updateDraft({ groups: val })}
             options={groupOptions}
             optionFilterProp="label"
             placeholder="Bütün qruplar"
@@ -147,7 +160,7 @@ export default function CategoryFilter() {
               allowClear
               showSearch
               value={pendingFeatures}
-              onChange={setPendingFeatures}
+              onChange={(val) => updateDraft({ features: val })}
               options={featureOptions}
               optionFilterProp="label"
               placeholder="Hamısı"

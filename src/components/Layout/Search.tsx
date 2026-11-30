@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { ROUTES, SEARCH_PARAMS } from "@/data/routes";
 import { FaSearch } from "react-icons/fa";
 
@@ -14,17 +14,15 @@ export default function SearchComponent({ variant = "light" }: Props) {
   const searchParams = useSearchParams();
   const id = useId();
   const urlQuery = searchParams.get(SEARCH_PARAMS.query) ?? "";
-  const [search, setSearch] = useState<string>(urlQuery);
+  const [draft, setDraft] = useState<{ urlQuery: string; value: string } | null>(null);
+  const search = draft && draft.urlQuery === urlQuery ? draft.value : urlQuery;
   const isDark = variant === "dark";
-
-  useEffect(() => {
-    setSearch(urlQuery);
-  }, [urlQuery]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = search.trim();
     if (trimmed) {
+      setDraft(null);
       router.push(ROUTES.searchWithQuery(trimmed));
     }
   };
@@ -37,7 +35,7 @@ export default function SearchComponent({ variant = "light" }: Props) {
     >
       <input
         value={search}
-        onChange={(e) => setSearch(e.currentTarget.value)}
+        onChange={(e) => setDraft({ urlQuery, value: e.currentTarget.value })}
         placeholder="Məhsul, kod və ya brend axtar..."
         className={`w-full h-10 pl-4 pr-12 rounded-lg outline-none transition-all duration-200 text-sm border
           ${

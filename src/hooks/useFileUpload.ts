@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { message } from "antd";
+import { antdMessage as message } from "@/utils/antdFeedback";
 import { fileService, MAX_FILE_SIZE_BYTES } from "@/services/fileService";
 import type { UploadedFile } from "@/shared/api/types";
 

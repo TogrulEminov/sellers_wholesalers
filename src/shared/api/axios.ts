@@ -3,7 +3,7 @@ import axios, {
   type AxiosInstance,
   type InternalAxiosRequestConfig,
 } from "axios";
-import { message } from "antd";
+import { antdMessage as message } from "@/utils/antdFeedback";
 import { ENV } from "@/utils/env";
 import { API_ROUTES } from "./apiRoutes";
 import { StorageKey } from "./enums";

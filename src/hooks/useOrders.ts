@@ -1,12 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useAsyncQuery } from "@/hooks/useApi";
 import { orderService } from "@/services/orderService";
 
 export function useOrders(enabled = true) {
-  return useQuery({
-    queryKey: ["orders"],
-    queryFn: () => orderService.getOrders(),
-    enabled,
-  });
+  return useAsyncQuery(() => orderService.getOrders(), "orders", { enabled });
 }

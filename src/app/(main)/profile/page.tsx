@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, DatePicker, Form, Input, message } from "antd";
+import { Button, DatePicker, Form, Input } from "antd";
+import { antdMessage as message } from "@/utils/antdFeedback";
 import { FiLock } from "react-icons/fi";
 import dayjs, { type Dayjs } from "dayjs";
 import PageHero from "@/components/Layout/PageHero";

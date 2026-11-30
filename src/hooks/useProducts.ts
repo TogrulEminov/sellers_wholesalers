@@ -1,41 +1,34 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useAsyncQuery } from "@/hooks/useApi";
 import { productService, type ProductFilterParams } from "@/services/productService";
 
 export function useProducts(params: ProductFilterParams) {
-  return useQuery({
-    queryKey: ["products", params],
-    queryFn: () => productService.getProducts(params),
-  });
+  const depsKey = JSON.stringify(params);
+  return useAsyncQuery(() => productService.getProducts(params), depsKey);
 }
 
 export function useProductSearch(query: string, page = 1, pageSize = 12) {
-  return useQuery({
-    queryKey: ["products", "search", query, page, pageSize],
-    queryFn: () => productService.searchProducts(query, page, pageSize),
-    enabled: Boolean(query.trim()),
-  });
+  const depsKey = `${query}|${page}|${pageSize}`;
+  return useAsyncQuery(
+    () => productService.searchProducts(query, page, pageSize),
+    depsKey,
+    { enabled: Boolean(query.trim()) },
+  );
 }
 
 export function useProductGroups(brands?: string[]) {
-  return useQuery({
-    queryKey: ["products", "groups", brands ?? []],
-    queryFn: () => productService.getGroups(brands),
-  });
+  const depsKey = (brands ?? []).join("|");
+  return useAsyncQuery(() => productService.getGroups(brands), depsKey);
 }
 
 export function useProductBrands() {
-  return useQuery({
-    queryKey: ["products", "brands"],
-    queryFn: () => productService.getBrands(),
-  });
+  return useAsyncQuery(() => productService.getBrands(), "brands");
 }
 
 export function useProductFeatures(groups?: string[]) {
-  return useQuery({
-    queryKey: ["products", "features", groups ?? []],
-    queryFn: () => productService.getFeatures(groups),
+  const depsKey = (groups ?? []).join("|");
+  return useAsyncQuery(() => productService.getFeatures(groups), depsKey, {
     enabled: Boolean(groups && groups.length > 0),
   });
 }

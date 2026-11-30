@@ -18,8 +18,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="az" className={`${dmSans.variable} h-full antialiased`}>
+    <html
+      lang="az"
+      suppressHydrationWarning
+      className={`${dmSans.variable} h-full antialiased`}
+    >
       <body
+        suppressHydrationWarning
         style={{ backgroundColor: "#FAF7F2", margin: 0, minHeight: "100vh" }}
         className="min-h-full flex flex-col bg-brand-cream text-brand-dark antialiased"
       >

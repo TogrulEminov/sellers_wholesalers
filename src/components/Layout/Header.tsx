@@ -13,7 +13,8 @@ import {
   FiPhone,
   FiImage,
 } from "react-icons/fi";
-import { Dropdown, message } from "antd";
+import { Dropdown } from "antd";
+import { antdMessage as message } from "@/utils/antdFeedback";
 import BrandLogo from "./BrandLogo";
 import SearchComponent from "./Search";
 import { ROUTES } from "@/data/routes";

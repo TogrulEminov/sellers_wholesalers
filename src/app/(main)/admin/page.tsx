@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import Image from "next/image";
 import { useDropzone } from "react-dropzone";
-import { Button, Input, Modal, Progress, Tag, message } from "antd";
+import { Button, Input, Modal, Progress, Tag } from "antd";
+import { antdMessage as message } from "@/utils/antdFeedback";
 import type { ColumnsType } from "antd/es/table";
 import {
   FiCheck,
@@ -23,18 +24,20 @@ import { useFileUpload } from "@/hooks/useFileUpload";
 import { MAX_FILE_SIZE_BYTES } from "@/services/fileService";
 import { productService } from "@/services/productService";
 import { formatMoney } from "@/utils/formatMoney";
+import { getR2ImageUrl } from "@/utils/getFileUrl";
 import { formatUnitLabel } from "@/data/labels";
 
 function ProductImageModal({
   product,
   open,
   onClose,
+  onSaved,
 }: {
   product: ProductItem | null;
   open: boolean;
   onClose: () => void;
+  onSaved: () => void;
 }) {
-  const queryClient = useQueryClient();
   const [uploadedId, setUploadedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -79,7 +82,7 @@ function ProductImageModal({
     setSaving(true);
     try {
       await productService.updateProductImage(product.id, uploadedId);
-      await queryClient.invalidateQueries({ queryKey: ["products"] });
+      onSaved();
       message.success(`${product.name} üçün şəkil yeniləndi`);
       handleClose();
     } catch {
@@ -204,7 +207,7 @@ function AdminProductsContent() {
   const [pageSize, setPageSize] = useState(10);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
 
-  const { data, isLoading } = useProducts({
+  const { data, isLoading, refetch } = useProducts({
     query: search.trim() || undefined,
     page,
     pageSize,
@@ -215,19 +218,24 @@ function AdminProductsContent() {
       title: "Şəkil",
       key: "image",
       width: 84,
-      render: (_, record) =>
-        record.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={record.imageUrl}
-            alt={record.name}
-            className="w-12 h-12 rounded-lg object-cover border border-brand-border"
-          />
+      render: (_, record) => {
+        const src = getR2ImageUrl(record.imageUrl);
+        return src ? (
+          <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-brand-border">
+            <Image
+              src={src}
+              alt={record.name}
+              fill
+              sizes="48px"
+              className="object-cover"
+            />
+          </div>
         ) : (
           <div className="w-12 h-12 rounded-lg bg-brand-sand flex items-center justify-center text-brand-muted">
             <GiPerfumeBottle className="text-xl" />
           </div>
-        ),
+        );
+      },
     },
     {
       title: "Məhsul",
@@ -332,6 +340,9 @@ function AdminProductsContent() {
         product={editingProduct}
         open={Boolean(editingProduct)}
         onClose={() => setEditingProduct(null)}
+        onSaved={() => {
+          refetch();
+        }}
       />
     </section>
   );

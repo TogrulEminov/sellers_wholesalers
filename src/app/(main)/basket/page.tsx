@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Checkbox, Empty, Spin, message } from "antd";
+import { Button, Checkbox, Empty, Spin } from "antd";
+import { antdMessage as message } from "@/utils/antdFeedback";
 import { FiArrowLeft, FiShoppingCart, FiTrash2 } from "react-icons/fi";
 import PageHero from "@/components/Layout/PageHero";
 import QuantityInput from "@/components/Basket/QuantityInput";
